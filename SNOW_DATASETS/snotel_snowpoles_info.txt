@@ -1,0 +1,102 @@
+
+## raw data path: ~/SNOTEL_analysis/snotel_locations_ca_co.csv
+## path with additional information (this is our output): ~/SNOTEL_analysis/snotel_locations_ca_co_wTrainingInfo.csv
+
+## aso info: 
+## aso directory for extent of basin (is it inside or outside):
+    # aso_tif_path = glob.glob('/discover/nobackup/cmbreen/aso_data_wbasinname/swe_tifs/**/**/*.tif')
+## function to get date: 
+
+def extract_aso_dates(filename):
+    """Extracts all possible dates from messy ASO target filenames into a list of datetimes."""
+    filename = filename.split('/')[-1]
+    dates = []
+    
+    # Format 1: YYYYMMDD (e.g., 20160403)
+    for m in re.finditer(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])', filename):
+        dates.append(datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))))
+        
+    # Format 2: YYYYMonDD (e.g., 2023Apr21, 2023May01, 2019June13)
+    for m in re.finditer(r'(20\d{2})([A-Za-z]{3,4})(\d{1,2})', filename):
+        try:
+            month_str = m.group(2)[:3].capitalize() # Forces 'June' to become 'Jun'
+            dates.append(datetime.strptime(f"{m.group(1)}{month_str}{m.group(3)}", "%Y%b%d"))
+        except ValueError: pass
+            
+    # Format 3: YYYYMonDD-DD (e.g., 2023Apr21-22)
+    for m in re.finditer(r'(20\d{2})([A-Za-z]{3,4})\d{1,2}-(\d{1,2})', filename):
+        try:
+            month_str = m.group(2)[:3].capitalize()
+            dates.append(datetime.strptime(f"{m.group(1)}{month_str}{m.group(3)}", "%Y%b%d"))
+        except ValueError: pass
+            
+    # Format 4: YYYYMonDD-MonDD (e.g., 2023Mar31-Apr02 or 2021Mar31-Apr1)
+    for m in re.finditer(r'(20\d{2})[A-Za-z]{3,4}\d{1,2}-([A-Za-z]{3,4})(\d{1,2})', filename):
+        try:
+            month_str = m.group(2)[:3].capitalize()
+            dates.append(datetime.strptime(f"{m.group(1)}{month_str}{m.group(3)}", "%Y%b%d"))
+        except ValueError: pass
+        
+    return dates 
+
+Here it is in action: 
+    # 1. Extract raw basin name
+    raw_basin = p_file.split('_')[0].lower()
+    
+    # 2. Extract date from the problematic file (e.g., '20210419')
+    m = re.search(r'(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])', p_file)
+    if not m:
+        problem_to_tif_dict[p_file] = "NO_VALID_DATE_IN_FILENAME"
+        continue
+        
+    # Convert problem date to a datetime object
+    p_date = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))) 
+
+
+Basins
+
+train:  
+- San Joaquin (Sanjoaquin, SanJoaquinMain, USCAW, USCASE, USCAS)
+- Tuolumne (Tuolumne, TuolumneCherry, USCACE, USCATB, USCATE)
+- Taylor (Gunnison, GunnisonLottis, Taylor, TaylorAnd Lottis, USCOGT)
+- Kings Canyon (Kings, KingsMiddleSouth, USCAKC, USCAKN)
+- Upper Owens (USCALB, UpperOwensBasin)
+- Kaweah (Kaweah, USCAKW)
+- Conejos (Conejos, USCOCJ)
+val: 
+- Merced (Merced, MercedPohono, MercedYosemite, USCAMB)
+- Mono Lake (Mono, USCALV, USCARC)
+test: 
+- Blue River (Blue, BlueRiver, TenMileCk2019June13-25, USCOBR)
+- East River (GunnisonEastRiver, USCOCB, USCOGE)
+
+
+# SNOTEL pipeline check 
+## station id 
+## lat
+## lon
+## date
+## swe 
+## sd
+## basin t/f
+## basin_train_val t/f
+## flight date observation t/f 
+## flight date observation train_val t/f [optional; because we split spatially]
+
+
+## do this for california and colorado
+## basin info -- look up bounds of non null basin values in ASO 
+## date info -- look up date of flight relative to observation date of snotel 
+
+
+
+++++++++++ do this later ++++++++++ 
+# snow pole pipeline check 
+## station id 
+## lat
+## lon
+## date
+## sd
+## basin f 
+## basin_train_val f
+## flight date observation f 

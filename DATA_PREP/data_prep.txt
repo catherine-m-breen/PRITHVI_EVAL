@@ -1,0 +1,51 @@
+
+Goal: make zarr chips and track which ones are inside/ outside basin by adding ID to the spreadsheet
+## with the SNOTEL stations 
+ columns 
+Original Columns (kept exactly as they were):
+
+Station_ID
+Station_Name
+State
+Latitude
+Longitude
+Date
+SWE_in
+SnowDepth_in
+9. basin (True/False)
+10. basin_train_val (True/False)
+11. flight_date_observation (True/False)
+
+
+path: /home/cmbreen/SNOTEL_analysis/snotel_survey_data_ca_co_wTrainingInfo.csv
+
+## for stations marked Basin "True"; 
+map to a Zarr file/id chip? or i think make chips from the prepared data directories from Mahya?
+
+Her note: For the SNOTEL sites that overlap the ASO basins, the data is already prepared, so 
+you should be all set there: the script uses the downscaled climate data and the upscaled 
+DEM I've already generated. For the rest of the sites, you'll need to download the optical 
+and Sentinel-1 data and run my downscaling scripts, which are a full package on their own.
+
+the chips are stored here: 
+/gpfsm/dnb07/projects/p228/mahya/Data/snow/output_zarr_chips_new/ 
+
+to do: match chip IDs that overlap wth SNOTEL; move these to a folder marked "SNOTEL CHIPS WITH ASO"
+
+## for stations marked Basin "False"; run Mayha's script ? but download data first. 
+
+What you need to do: Because these SNOTEL stations fall 
+outside the current ASO footprints, Mahya's folders won't have the raw data for them. 
+You will need to manually download or use a scraping tool to get:
+HLS optical tiles for those new locations.
+Sentinel-1 data.
+Raw PRISM data (if the current coverage doesn't extend far enough).
+USGS 3DEP tiles for elevation. Once downloaded into the 
+correct raw data folders (like Data/snow/3-DEP and Data/snow/HLS), 
+then you run her scripts (prism_downscaling_dynamic..., create_zarr_chips..._FIXED.py, etc.) to generate the chips.
+
+## file result 
+## csv with everything with a chip id 
+## plot of SNOTEL depth ranges for inside and outside basin (using SNOTEL observ)
+## and on fligth date and off flight date (using SNOTEL observ)
+
