@@ -32,6 +32,18 @@ the chips are stored here:
 
 to do: match chip IDs that overlap wth SNOTEL; move these to a folder marked "SNOTEL CHIPS WITH ASO"
 
+Told ChatGSFC to do this: 
+can you write me a script for this? 
+
+Phase 1: Map the "Basin = True" Stations (Quick Win)
+Since this data already exists, you can map it immediately.
+
+The Goal: Update your CSV so that every row where basin == True gets a new column populated, e.g., Zarr_Chip_ID = "train/tuolumne_watershed.zarr/chip_42".
+How to do it: You will need a Python script using the zarr library. The script will loop through the stores in Data/snow/output_zarr_chips_new/. For each chip, it will read the lat and lon arrays (which are 224x224 arrays, as shown in Section 4 of the notes). It will check which SNOTEL stations fall within those lat/lon bounds and record the chip name. (If you want me to write this mapping script for you, just let me know!)
+
+what about prism and hls because there is going to be a temporal mismatch? 
+
+
 ## for stations marked Basin "False"; run Mayha's script ? but download data first. 
 
 What you need to do: Because these SNOTEL stations fall 
