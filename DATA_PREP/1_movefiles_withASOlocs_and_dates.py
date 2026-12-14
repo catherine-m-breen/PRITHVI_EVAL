@@ -1,6 +1,10 @@
 '''
 
+We will actually HOLD OFF on running this and instead use this spreadsheet: 
 
+OUTPUT_CSV = os.path.expanduser('~/SNOTEL_analysis/snotel_survey_data_ca_co_wChipID.csv')
+
+as our linked list to point to Mahya's paths when we do the prediction 
 '''
 
 import os
