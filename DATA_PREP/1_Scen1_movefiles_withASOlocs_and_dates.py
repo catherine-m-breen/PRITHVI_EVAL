@@ -145,7 +145,7 @@ import zarr
 # ==========================================
 # 1. Configuration & Paths
 # ==========================================
-INPUT_CSV = os.path.expanduser('/discover/nobackup/cmbreen/snotel_survey_data_ca_co_wTrainingInfo.csv')
+INPUT_CSV = os.path.expanduser('/discover/nobackup/cmbreen/snotel_survey_data_ca_co_wTrainingInfo_DAILY.csv')
 OUTPUT_CSV = os.path.expanduser('/discover/nobackup/cmbreen/snotel_survey_data_ca_co_wChipID.csv')
 
 # Mahya's root directory for the completed Zarr chips
