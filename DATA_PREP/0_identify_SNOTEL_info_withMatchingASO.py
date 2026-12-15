@@ -215,3 +215,22 @@ print("\n--- Summary Statistics ---")
 print(f"Total Daily Observations: {len(df):,}")
 print(f"Observations INSIDE Basins: {df['basin'].sum():,}")
 print(f"Exact ASO Flight Observations (inside basin AND on flight date): {df['flight_date_observation'].sum():,}")
+
+
+# =================================================================
+# 6. SUMMARY & SCENARIO BREAKDOWN
+# =================================================================
+print("\n--- Summary Statistics ---")
+print(f"Total Daily Observations: {len(df):,}")
+print(f"Observations INSIDE Basins: {df['basin'].sum():,}")
+print(f"Exact ASO Flight Observations: {df['flight_date_observation'].sum():,}")
+
+print("\n--- 3 Dataset Scenarios Breakdown ---")
+scen1_count = ((df['basin'] == True) & (df['flight_date_observation'] == True)).sum()
+scen2_count = ((df['basin'] == True) & (df['flight_date_observation'] == False)).sum()
+scen3_count = (df['basin'] == False).sum()
+
+print(f"Scenario 1 (Inside ASO + Exact Flight Date):     {scen1_count:,}")
+print(f"Scenario 2 (Inside ASO + Non-Matching Date):     {scen2_count:,}")
+print(f"Scenario 3 (Outside ASO Basins):                 {scen3_count:,}")
+print("-" * 50)
