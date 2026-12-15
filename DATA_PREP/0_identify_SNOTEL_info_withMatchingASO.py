@@ -234,7 +234,6 @@ Advantage: enables testing in additional states.
 # print(f"Scenario 2 (Inside ASO + Non-Matching Date):     {scen2_count:,}")
 # print(f"Scenario 3 (Outside ASO Basins):                 {scen3_count:,}")
 # print("-" * 50)
-
 import pandas as pd
 import numpy as np
 import rasterio
@@ -248,8 +247,6 @@ from tqdm import tqdm
 # =================================================================
 # 1. SETUP AND DEFINITIONS
 # =================================================================
-
-# The Train/Val/Test Basin Mapping from your notes
 BASIN_SPLITS = {
     'train': ['sanjoaquin', 'sanjoaquinmain', 'uscaw', 'uscase', 'uscas',
               'tuolumne', 'tuolumnecherry', 'uscace', 'uscatb', 'uscate',
@@ -307,16 +304,13 @@ aso_catalog = []
 for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
     filename = os.path.basename(tif_path)
     
-    # 1. Extract raw basin name
     raw_basin = filename.split('_')[0].lower()
     split = get_split_for_basin(raw_basin)
     
-    # 2. Extract flight dates
     flight_dates = extract_aso_dates(filename)
     if not flight_dates:
-        continue # Skip if we can't figure out when this flight happened
+        continue 
         
-    # 3. Extract spatial bounds and transform to Lat/Lon
     try:
         with rasterio.open(tif_path) as src:
             # Transform bounds from the TIFF's native CRS to EPSG:4326 (Lat/Lon)
@@ -327,33 +321,24 @@ for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
     aso_catalog.append({
         'basin_name': raw_basin,
         'split': split,
-        'dates': flight_dates, # List of datetimes
+        'dates': flight_dates,
         'min_lon': min_lon, 'max_lon': max_lon,
         'min_lat': min_lat, 'max_lat': max_lat
     })
 
 # =================================================================
-# 3. PROCESS SNOTEL DAILY DATA
+# 3. PROCESS SNOTEL DAILY DATA (Station-level mapping)
 # =================================================================
 print("\nLoading daily SNOTEL data...")
 daily_snotel_path = '/discover/nobackup/cmbreen/snotel_station_data_ca_co.csv'
 df = pd.read_csv(daily_snotel_path)
 
-# Ensure Date is a datetime object
-df['Date'] = pd.to_datetime(df['Date'])
+# Ensure Date is a datetime object (normalized to midnight for safe matching)
+df['Date'] = pd.to_datetime(df['Date']).dt.normalize()
 
-# Create our new columns, defaulting to False/None
-df['basin'] = False
-df['basin_train_val'] = False
-df['flight_date_observation'] = False
-df['basin_name'] = 'Outside'
-
-# Get unique stations to speed up spatial checking (check space once per station, not per day)
 unique_stations = df[['Station_ID', 'Latitude', 'Longitude']].drop_duplicates()
-
 print(f"\nMapping {len(unique_stations)} SNOTEL stations to ASO boundaries...")
 
-# Dictionary to hold spatial match results for each station
 station_metadata = {}
 
 for _, row in tqdm(unique_stations.iterrows(), total=len(unique_stations)):
@@ -366,13 +351,11 @@ for _, row in tqdm(unique_stations.iterrows(), total=len(unique_stations)):
     station_split = 'unknown'
     station_flight_dates = set()
     
-    # Check if station falls inside ANY ASO tif
     for aso in aso_catalog:
         if (aso['min_lat'] <= lat <= aso['max_lat']) and (aso['min_lon'] <= lon <= aso['max_lon']):
             in_basin = True
             station_basin_name = aso['basin_name']
             station_split = aso['split']
-            # Add all flight dates for this basin to a set
             for d in aso['dates']:
                 station_flight_dates.add(d)
                 
@@ -384,41 +367,36 @@ for _, row in tqdm(unique_stations.iterrows(), total=len(unique_stations)):
     }
 
 # =================================================================
-# 4. APPLY METADATA TO THE FULL DAILY DATAFRAME
+# 4. FAST VECTORIZED APPLICATION TO DAILY DATAFRAME
 # =================================================================
-print("\nApplying metadata to daily rows...")
+print("\nApplying metadata to 1.9M daily rows (Vectorized)...")
 
-def apply_metadata(row):
-    meta = station_metadata[row['Station_ID']]
-    
-    # 1. Basin Spatial Flag
-    in_basin = meta['in_basin']
-    
-    # 2. Train/Val Spatial Flag
-    is_train_val = meta['split'] in ['train', 'val']
-    
-    # 3. Flight Date Temporal Flag (Is this exact day a flight day for this basin?)
-    is_flight_day = False
-    if in_basin and (row['Date'] in meta['valid_flight_dates']):
-        is_flight_day = True
-        
-    return pd.Series([in_basin, is_train_val, is_flight_day, meta['basin_name']])
+# 1. Fast mapping for station-level static variables
+df['basin'] = df['Station_ID'].map(lambda x: station_metadata[x]['in_basin']).fillna(False).astype(bool)
+df['basin_train_val'] = df['Station_ID'].map(lambda x: station_metadata[x]['split'] in ['train', 'val']).fillna(False).astype(bool)
+df['basin_name'] = df['Station_ID'].map(lambda x: station_metadata[x]['basin_name']).fillna('Outside')
 
-# Apply the function to create the new columns
-df[['basin', 'basin_train_val', 'flight_date_observation', 'basin_name']] = df.apply(apply_metadata, axis=1)
+# 2. Fast mapping for exact flight dates
+# Create a lookup set of valid (Station_ID, Date) tuples
+valid_station_dates = set()
+for sid, meta in station_metadata.items():
+    if meta['in_basin']:
+        for d in meta['valid_flight_dates']:
+            # Convert Python datetime to Pandas Timestamp to guarantee exact matching
+            valid_station_dates.add((sid, pd.Timestamp(d)))
+
+# Zip iteration is O(1) and virtually instant
+df['flight_date_observation'] = [(s, d) in valid_station_dates for s, d in zip(df['Station_ID'], df['Date'])]
 
 # =================================================================
-# 5. SAVE THE CORRECTED MASTER CSV
+# 5. SAVE AND SUMMARIZE
 # =================================================================
-output_path = os.path.expanduser('/discover/nobackup/cmbreen/snotel_survey_data_ca_co_wTrainingInfo_DAILY.csv')
+output_path = '/discover/nobackup/cmbreen/snotel_survey_data_ca_co_wTrainingInfo_DAILY.csv'
 df.to_csv(output_path, index=False)
 
 print(f"\n✅ DONE! Daily Master CSV saved to:")
 print(f"   {output_path}")
 
-# =================================================================
-# 6. SUMMARY & SCENARIO BREAKDOWN
-# =================================================================
 print("\n--- Summary Statistics ---")
 print(f"Total Daily Observations: {len(df):,}")
 print(f"Observations INSIDE Basins: {df['basin'].sum():,}")
