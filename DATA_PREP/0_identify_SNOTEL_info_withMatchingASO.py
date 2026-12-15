@@ -314,8 +314,20 @@ for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
         
     import IPython
     IPython.embed()
+
+    import os
+
+    # Completely REMOVE the conflicting environment variables if they exist
+    os.environ.pop('PROJ_LIB', None)
+    os.environ.pop('PROJ_DATA', None)
+
+    # Now import rasterio (it should automatically use its own internal PROJ data)
+    import rasterio
+    from rasterio.warp import transform_bounds
+    ########
     with rasterio.open(tif_path) as src:
         min_lon, min_lat, max_lon, max_lat = transform_bounds(src.crs, 'EPSG:4326', *src.bounds)
+        #  min_lon, min_lat, max_lon, max_lat = transform_bounds(src.crs, 'EPSG:4326', *src.bounds)
 
     aso_catalog.append({
         'basin_name': raw_basin,
