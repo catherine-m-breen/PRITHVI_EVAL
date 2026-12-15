@@ -312,11 +312,9 @@ for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
     if not flight_dates:
         continue 
         
-    try:
-        with rasterio.open(tif_path) as src:
-            min_lon, min_lat, max_lon, max_lat = transform_bounds(src.crs, 'EPSG:4326', *src.bounds)
-    except Exception:
-        continue
+
+    with rasterio.open(tif_path) as src:
+        min_lon, min_lat, max_lon, max_lat = transform_bounds(src.crs, 'EPSG:4326', *src.bounds)
 
     aso_catalog.append({
         'basin_name': raw_basin,
