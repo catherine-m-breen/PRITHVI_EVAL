@@ -312,7 +312,8 @@ for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
     if not flight_dates:
         continue 
         
-
+    import IPython
+    IPython.embed()
     with rasterio.open(tif_path) as src:
         min_lon, min_lat, max_lon, max_lat = transform_bounds(src.crs, 'EPSG:4326', *src.bounds)
 
