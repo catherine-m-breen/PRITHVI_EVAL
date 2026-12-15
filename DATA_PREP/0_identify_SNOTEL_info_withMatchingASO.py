@@ -1,3 +1,18 @@
+'''
+look at all SNOTEL information adn identify the following criteria: 
+
+3 dataset scenarios
+SNOTEL stations inside ASO basins with matching flight dates
+Action: Dictionary pointing to Mahya’s paths; no further processing
+SNOTEL stations inside ASO basins and non-matching flight dates
+Action: Used static variables (topography, pulled HLS and adjusted climate data to new dates)
+SNOTEL stations outside ASO basins (and all other novel locations)
+Action: Same as scenario #2 with fresh pulls for static variables (i.e., elevation) 
+Advantage: enables testing in additional states. 
+
+
+'''
+from rasterio.warp import transform_bounds
 import pandas as pd
 import numpy as np
 import rasterio
@@ -79,15 +94,23 @@ for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
     if not flight_dates:
         continue # Skip if we can't figure out when this flight happened
         
+    # # 3. Extract spatial bounds
+    # try:
+    #     with rasterio.open(tif_path) as src:
+    #         bounds = src.bounds
+    #         # Assuming ASO tifs are in UTM/Meters, transform bounds to lat/lon if needed
+    #         # If they are already EPSG:4326, just use bounds directly.
+    #         # (Using a simple bounds check here, adjust projection handling if needed)
+    #         min_lon, min_lat, max_lon, max_lat = bounds.left, bounds.bottom, bounds.right, bounds.top
+    # except Exception:
+    #     continue
+
     # 3. Extract spatial bounds
     try:
         with rasterio.open(tif_path) as src:
-            bounds = src.bounds
-            # Assuming ASO tifs are in UTM/Meters, transform bounds to lat/lon if needed
-            # If they are already EPSG:4326, just use bounds directly.
-            # (Using a simple bounds check here, adjust projection handling if needed)
-            min_lon, min_lat, max_lon, max_lat = bounds.left, bounds.bottom, bounds.right, bounds.top
-    except Exception:
+            # Transform bounds from the TIFF's native CRS to EPSG:4326 (Lat/Lon)
+            min_lon, min_lat, max_lon, max_lat = transform_bounds(src.crs, 'EPSG:4326', *src.bounds)
+    except Exception as e:
         continue
 
     aso_catalog.append({
