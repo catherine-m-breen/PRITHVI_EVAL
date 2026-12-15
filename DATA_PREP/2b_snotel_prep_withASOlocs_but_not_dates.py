@@ -507,7 +507,8 @@ ELEVATION_DIR = '/discover/nobackup/cmbreen/prithvi/ELEVATION_SNOTEL_ALL'
 FILTER_START_YEAR = 1996
 FILTER_END_YEAR = 2026
 # Months to keep: Oct (10), Nov (11), Dec (12), Jan (1), Feb (2), Mar (3), Apr (4), May (5)
-FILTER_MONTHS = [10, 11, 12, 1, 2, 3, 4, 5] 
+##FILTER_MONTHS = [10, 11, 12, 1, 2, 3, 4, 5] 
+FILTER_MONTHS = [11, 1, 3, 5] 
 
 # --- DATA CONFIGURATION ---
 COL_STATION_ID = 'Station_ID'
