@@ -313,7 +313,7 @@ for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
         continue 
         
     import IPython
-    IPython.embed()
+    #IPython.embed()
 
     import os
 
