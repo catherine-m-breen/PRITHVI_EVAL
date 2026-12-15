@@ -484,6 +484,15 @@ this should now default to our elevation; wy dates oct 1 to may 31 and be for ye
 
 '''
 
+import os
+
+# =============================================================================
+# --- FIX PROJ ENVIRONMENT CONFLICT ---
+# Must be done BEFORE importing rasterio or pyproj!
+# =============================================================================
+os.environ.pop('PROJ_LIB', None)
+os.environ.pop('PROJ_DATA', None)
+
 
 import os
 import zarr
