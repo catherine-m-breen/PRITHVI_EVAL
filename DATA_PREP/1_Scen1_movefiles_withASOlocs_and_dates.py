@@ -204,6 +204,32 @@ def main():
             
     print(f"Successfully cataloged bounding boxes for {len(chip_catalog)} Zarr chips.")
     
+    # print("\nMapping valid SNOTEL stations to Zarr chips...")
+    # station_to_chip = {}
+    # unique_chips_mapped = set()
+    
+    # for _, row in valid_stations.iterrows():
+    #     sid = row['Station_ID']
+    #     lat = row['Latitude']
+    #     lon = row['Longitude']
+    #     snotel_year = row['Flight_Year']
+    #     snotel_doy = row['Flight_DOY']
+        
+    #     matched_chips = []
+    #     for chip in chip_catalog:
+    #         # Check Space and Time
+    #         in_bounds = (chip['min_lat'] <= lat <= chip['max_lat']) and (chip['min_lon'] <= lon <= chip['max_lon'])
+    #         same_time = (chip['year'] == snotel_year) and (chip['doy'] == snotel_doy)
+            
+    #         if in_bounds and same_time:
+    #             matched_chips.append(chip['chip_path'])
+    #             unique_chips_mapped.add(chip['chip_path'])
+
+    #     if matched_chips:
+    #         station_to_chip[sid] = ", ".join(matched_chips)
+    #     else:
+    #         station_to_chip[sid] = "No Chip Found (Review bounds)"
+
     print("\nMapping valid SNOTEL stations to Zarr chips...")
     station_to_chip = {}
     unique_chips_mapped = set()
@@ -214,6 +240,9 @@ def main():
         lon = row['Longitude']
         snotel_year = row['Flight_Year']
         snotel_doy = row['Flight_DOY']
+        
+        # ---> NEW: Create a unique key using Station ID, Year, and DOY
+        unique_key = (sid, snotel_year, snotel_doy)
         
         matched_chips = []
         for chip in chip_catalog:
@@ -226,16 +255,29 @@ def main():
                 unique_chips_mapped.add(chip['chip_path'])
 
         if matched_chips:
-            station_to_chip[sid] = ", ".join(matched_chips)
+            station_to_chip[unique_key] = ", ".join(matched_chips) # <--- USE UNIQUE KEY
         else:
-            station_to_chip[sid] = "No Chip Found (Review bounds)"
+            station_to_chip[unique_key] = "No Chip Found (Review bounds)" # <--- USE UNIQUE KEY
+
+    # print("Applying Chip Paths back to the full dataset...")
+    
+    # def assign_chip(row):
+    #     if not row['basin'] or not row['flight_date_observation']: 
+    #         return "Needs Generation (Phase 2)"
+    #     return station_to_chip.get(row['Station_ID'], "No Chip Found (Review bounds)")
+        
+    # # Column now specifically indicates it holds the PATH
+    # df['Zarr_Chip_Path'] = df.apply(assign_chip, axis=1)
 
     print("Applying Chip Paths back to the full dataset...")
     
     def assign_chip(row):
         if not row['basin'] or not row['flight_date_observation']: 
             return "Needs Generation (Phase 2)"
-        return station_to_chip.get(row['Station_ID'], "No Chip Found (Review bounds)")
+            
+        # ---> NEW: Look up using the exact same unique key
+        unique_key = (row['Station_ID'], row['Flight_Year'], row['Flight_DOY'])
+        return station_to_chip.get(unique_key, "No Chip Found (Review bounds)")
         
     # Column now specifically indicates it holds the PATH
     df['Zarr_Chip_Path'] = df.apply(assign_chip, axis=1)
