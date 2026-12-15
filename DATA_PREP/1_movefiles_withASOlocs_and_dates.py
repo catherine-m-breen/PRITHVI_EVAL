@@ -17,8 +17,8 @@ import datetime
 # ==========================================
 # 1. Configuration & Paths
 # ==========================================
-INPUT_CSV = os.path.expanduser('~/SNOTEL_analysis/snotel_survey_data_ca_co_wTrainingInfo.csv')
-OUTPUT_CSV = os.path.expanduser('~/SNOTEL_analysis/snotel_survey_data_ca_co_wChipID.csv')
+INPUT_CSV = os.path.expanduser('/discover/nobackup/cmbreen/snotel_survey_data_ca_co_wTrainingInfo.csv')
+OUTPUT_CSV = os.path.expanduser('/discover/nobackup/cmbreen/snotel_survey_data_ca_co_wChipID.csv')
 
 # Mahya's root directory for the completed Zarr chips
 MAHYA_ZARR_ROOT = '/gpfsm/dnb07/projects/p228/mahya/Data/snow/output_zarr_chips_new'
