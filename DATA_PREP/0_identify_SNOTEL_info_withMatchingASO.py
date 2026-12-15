@@ -234,6 +234,8 @@ Advantage: enables testing in additional states.
 # print(f"Scenario 2 (Inside ASO + Non-Matching Date):     {scen2_count:,}")
 # print(f"Scenario 3 (Outside ASO Basins):                 {scen3_count:,}")
 # print("-" * 50)
+
+
 import pandas as pd
 import numpy as np
 import rasterio
@@ -269,7 +271,6 @@ def get_split_for_basin(raw_basin):
     return 'unknown'
 
 def extract_aso_dates(filename):
-    """Extracts all possible dates from messy ASO target filenames into a list of datetimes."""
     filename = filename.split('/')[-1]
     dates = []
     
@@ -294,7 +295,7 @@ def extract_aso_dates(filename):
     return dates
 
 # =================================================================
-# 2. CATALOG ASO TIFFS (Get bounds, dates, and basins)
+# 2. CATALOG ASO TIFFS
 # =================================================================
 print("Scanning ASO TIFFs to extract spatial bounds and flight dates...")
 aso_tif_paths = glob.glob('/discover/nobackup/cmbreen/aso_data_wbasinname/swe_tifs/**/*.tif', recursive=True)
@@ -313,7 +314,6 @@ for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
         
     try:
         with rasterio.open(tif_path) as src:
-            # Transform bounds from the TIFF's native CRS to EPSG:4326 (Lat/Lon)
             min_lon, min_lat, max_lon, max_lat = transform_bounds(src.crs, 'EPSG:4326', *src.bounds)
     except Exception:
         continue
@@ -326,6 +326,8 @@ for tif_path in tqdm(aso_tif_paths, desc="Cataloging ASO Flights"):
         'min_lat': min_lat, 'max_lat': max_lat
     })
 
+print(f"Successfully cataloged {len(aso_catalog)} ASO TIFFs with valid bounds and dates.")
+
 # =================================================================
 # 3. PROCESS SNOTEL DAILY DATA (Station-level mapping)
 # =================================================================
@@ -333,18 +335,19 @@ print("\nLoading daily SNOTEL data...")
 daily_snotel_path = '/discover/nobackup/cmbreen/snotel_station_data_ca_co.csv'
 df = pd.read_csv(daily_snotel_path)
 
-# Ensure Date is a datetime object (normalized to midnight for safe matching)
 df['Date'] = pd.to_datetime(df['Date']).dt.normalize()
 
 unique_stations = df[['Station_ID', 'Latitude', 'Longitude']].drop_duplicates()
 print(f"\nMapping {len(unique_stations)} SNOTEL stations to ASO boundaries...")
 
 station_metadata = {}
+matched_station_count = 0
 
-for _, row in tqdm(unique_stations.iterrows(), total=len(unique_stations)):
+# Using to_dict('records') prevents Pandas from silently changing Station_ID to a float!
+for row in tqdm(unique_stations.to_dict('records')):
     sid = row['Station_ID']
-    lat = row['Latitude']
-    lon = row['Longitude']
+    lat = float(row['Latitude'])
+    lon = float(row['Longitude'])
     
     in_basin = False
     station_basin_name = 'Outside'
@@ -359,12 +362,17 @@ for _, row in tqdm(unique_stations.iterrows(), total=len(unique_stations)):
             for d in aso['dates']:
                 station_flight_dates.add(d)
                 
+    if in_basin:
+        matched_station_count += 1
+                
     station_metadata[sid] = {
         'in_basin': in_basin,
         'basin_name': station_basin_name,
         'split': station_split,
         'valid_flight_dates': station_flight_dates
     }
+
+print(f"Found {matched_station_count} unique SNOTEL stations inside ASO boundaries!")
 
 # =================================================================
 # 4. FAST VECTORIZED APPLICATION TO DAILY DATAFRAME
@@ -377,15 +385,12 @@ df['basin_train_val'] = df['Station_ID'].map(lambda x: station_metadata[x]['spli
 df['basin_name'] = df['Station_ID'].map(lambda x: station_metadata[x]['basin_name']).fillna('Outside')
 
 # 2. Fast mapping for exact flight dates
-# Create a lookup set of valid (Station_ID, Date) tuples
 valid_station_dates = set()
 for sid, meta in station_metadata.items():
     if meta['in_basin']:
         for d in meta['valid_flight_dates']:
-            # Convert Python datetime to Pandas Timestamp to guarantee exact matching
             valid_station_dates.add((sid, pd.Timestamp(d)))
 
-# Zip iteration is O(1) and virtually instant
 df['flight_date_observation'] = [(s, d) in valid_station_dates for s, d in zip(df['Station_ID'], df['Date'])]
 
 # =================================================================
