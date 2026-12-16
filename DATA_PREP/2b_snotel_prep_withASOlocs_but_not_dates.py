@@ -526,12 +526,25 @@ COL_LON = 'Longitude'
 COL_DATE = 'Date'              
 COL_SWE = 'SWE_in'             
 COL_FLIGHT_OBS = 'flight_date_observation'
+COL_BASIN = 'basin'
 
 ### snotel is in inches ##
 CONVERT_SWE_TO_METERS = True   # Set to False if you want to keep SWE in inches
 
 CHIP_SIZE = 224
 PIXEL_SIZE_METERS = 30.0
+
+# =============================================================================
+# --- SCENARIO SAMPLING CONFIGURATION ---
+# =============================================================================
+ENABLE_SCENARIO_SAMPLING = True
+
+# Scenario 1: Inside ASO basin WITH matching flight dates
+SCENARIO_1_COUNT = 10
+# Scenario 2: Inside ASO basin WITHOUT matching flight dates
+SCENARIO_2_COUNT = 0
+# Scenario 3: Outside ASO basin (all novel locations)
+SCENARIO_3_COUNT = 10
 
 # =============================================================================
 # 2. HELPER FUNCTIONS
@@ -565,8 +578,8 @@ def extract_elevation(dem_dir, station_id, lat_grid, lon_grid, chip_size):
     """
     Directly opens the specific DEM file for this station and samples elevation.
     """
-    import IPython
-    IPython.embed()
+    # import IPython
+    # IPython.embed()
     dem_path = os.path.join(dem_dir, f"SNOTEL_{station_id}_dem_30m.tif")
     elevation = np.full((chip_size, chip_size), np.nan, dtype=np.float32)
     
@@ -601,11 +614,12 @@ def extract_elevation(dem_dir, station_id, lat_grid, lon_grid, chip_size):
         valid_mask = ~np.isnan(sampled)
         if np.any(valid_mask):
             elevation[valid_mask] = sampled[valid_mask]
-            return elevation, True
+            
+    return elevation, True
     # except Exception as e:
     #     print(f"  -> Error reading DEM for station {station_id}: {e}")
             
-    return elevation, False
+    #return elevation, False
 
 # =============================================================================
 # 3. MAIN SCRIPT
@@ -616,14 +630,54 @@ def main():
     
     print(f"Loading SNOTEL dataset from {INPUT_CSV}...")
     df = pd.read_csv(INPUT_CSV)
-    
-    # 1. Filter for stations WITHOUT an ASO flight overlap
-    mask_no_flight = df[COL_FLIGHT_OBS].astype(str).str.upper() == 'FALSE'
-    df_target = df[mask_no_flight].copy()
+
+    #########################
+
+    if ENABLE_SCENARIO_SAMPLING:
+        print("Grouping stations by Scenario to apply sample cap...")
+        
+        # Determine each station's category based on its full history
+        station_stats = df.groupby(COL_STATION_ID).agg(
+            is_inside_basin=(COL_BASIN, lambda x: any(str(v).upper() == 'TRUE' for v in x)),
+            has_flight=(COL_FLIGHT_OBS, lambda x: any(str(v).upper() == 'TRUE' for v in x))
+        ).reset_index()
+
+        # Isolate candidates for each scenario
+        s1_cands = station_stats[(station_stats['is_inside_basin']) & (station_stats['has_flight'])][COL_STATION_ID].values
+        s2_cands = station_stats[(station_stats['is_inside_basin']) & (~station_stats['has_flight'])][COL_STATION_ID].values
+        s3_cands = station_stats[~station_stats['is_inside_basin']][COL_STATION_ID].values
+
+        np.random.seed(42) # Ensure we get the same 20 stations every run!
+        
+        selected_s1 = np.random.choice(s1_cands, min(SCENARIO_1_COUNT, len(s1_cands)), replace=False)
+        selected_s2 = np.random.choice(s2_cands, min(SCENARIO_2_COUNT, len(s2_cands)), replace=False)
+        selected_s3 = np.random.choice(s3_cands, min(SCENARIO_3_COUNT, len(s3_cands)), replace=False)
+        
+        target_stations = np.concatenate([selected_s1, selected_s2, selected_s3])
+        df_target = df[df[COL_STATION_ID].isin(target_stations)].copy()
+        
+        print(f"  -> Scenario 1 (Inside + Flight): Selected {len(selected_s1)} / {len(s1_cands)} candidates")
+        print(f"  -> Scenario 2 (Inside + No Flight): Selected {len(selected_s2)} / {len(s2_cands)} candidates")
+        print(f"  -> Scenario 3 (Outside ASO): Selected {len(selected_s3)} / {len(s3_cands)} candidates")
+    else:
+        # Fallback to older behavior if sampling is turned off
+        mask_no_flight = df[COL_FLIGHT_OBS].astype(str).str.upper() == 'FALSE'
+        df_target = df[mask_no_flight].copy()
     
     if df_target.empty:
-        print("No stations found where flight_date_observation is False.")
+        print("No stations found matching criteria.")
         return
+
+    #########################
+
+
+    # # 1. Filter for stations WITHOUT an ASO flight overlap
+    # mask_no_flight = df[COL_FLIGHT_OBS].astype(str).str.upper() == 'FALSE'
+    # df_target = df[mask_no_flight].copy()
+    
+    # if df_target.empty:
+    #     print("No stations found where flight_date_observation is False.")
+    #     return
         
     # 2. Parse Dates
     df_target['Date_Parsed'] = pd.to_datetime(df_target[COL_DATE])
