@@ -565,6 +565,8 @@ def extract_elevation(dem_dir, station_id, lat_grid, lon_grid, chip_size):
     """
     Directly opens the specific DEM file for this station and samples elevation.
     """
+    import IPython
+    IPython.embed()
     dem_path = os.path.join(dem_dir, f"SNOTEL_{station_id}_dem_30m.tif")
     elevation = np.full((chip_size, chip_size), np.nan, dtype=np.float32)
     
@@ -572,36 +574,36 @@ def extract_elevation(dem_dir, station_id, lat_grid, lon_grid, chip_size):
         print(f"  -> Warning: Missing DEM for station {station_id} at {dem_path}")
         return elevation, False
 
-    try:
-        with rasterio.open(dem_path) as src:
-            # Transform grid to DEM's CRS and sample
-            if src.crs != CRS.from_epsg(4326):
-                trans = Transformer.from_crs("EPSG:4326", src.crs, always_xy=True)
-                xs, ys = trans.transform(lon_grid.ravel(), lat_grid.ravel())
-            else:
-                xs, ys = lon_grid.ravel(), lat_grid.ravel()
-                
-            xs, ys = np.array(xs), np.array(ys)
+    # try:
+    with rasterio.open(dem_path) as src:
+        # Transform grid to DEM's CRS and sample
+        if src.crs != CRS.from_epsg(4326):
+            trans = Transformer.from_crs("EPSG:4326", src.crs, always_xy=True)
+            xs, ys = trans.transform(lon_grid.ravel(), lat_grid.ravel())
+        else:
+            xs, ys = lon_grid.ravel(), lat_grid.ravel()
             
-            # Sample data
-            inv = ~src.transform
-            cols, rows = inv * (xs, ys)
-            rows = np.clip(rows.astype(int), 0, src.height - 1)
-            cols = np.clip(cols.astype(int), 0, src.width - 1)
-            
-            dem_data = src.read(1)
-            nodata = src.nodata if src.nodata is not None else -9999
-            
-            sampled = dem_data[rows, cols].reshape(chip_size, chip_size).astype(np.float32)
-            sampled[sampled == nodata] = np.nan
-            
-            # If we got valid data, fill our array and return
-            valid_mask = ~np.isnan(sampled)
-            if np.any(valid_mask):
-                elevation[valid_mask] = sampled[valid_mask]
-                return elevation, True
-    except Exception as e:
-        print(f"  -> Error reading DEM for station {station_id}: {e}")
+        xs, ys = np.array(xs), np.array(ys)
+        
+        # Sample data
+        inv = ~src.transform
+        cols, rows = inv * (xs, ys)
+        rows = np.clip(rows.astype(int), 0, src.height - 1)
+        cols = np.clip(cols.astype(int), 0, src.width - 1)
+        
+        dem_data = src.read(1)
+        nodata = src.nodata if src.nodata is not None else -9999
+        
+        sampled = dem_data[rows, cols].reshape(chip_size, chip_size).astype(np.float32)
+        sampled[sampled == nodata] = np.nan
+        
+        # If we got valid data, fill our array and return
+        valid_mask = ~np.isnan(sampled)
+        if np.any(valid_mask):
+            elevation[valid_mask] = sampled[valid_mask]
+            return elevation, True
+    # except Exception as e:
+    #     print(f"  -> Error reading DEM for station {station_id}: {e}")
             
     return elevation, False
 
