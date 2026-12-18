@@ -136,6 +136,11 @@ download then immediately delete large file rather than doing it on the fly
 
 '''
 
+#### need to the proj fix ### 
+import os
+os.environ.pop('PROJ_LIB', None)
+os.environ.pop('PROJ_DATA', None)
+
 import os
 import geopandas as gpd
 import earthaccess
