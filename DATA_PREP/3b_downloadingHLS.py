@@ -23,7 +23,7 @@ required_bands = ['.B02.tif', '.B03.tif', '.B04.tif', '.B05.tif', '.B06.tif', '.
 print("Logging into NASA Earthdata...")
 # This will prompt for username/password if no valid token exists
 earthaccess.login(persist=True)
-session = earthaccess.get_requests_session() # Gets a session with auth tokens attached
+session = earthaccess.get_requests_https_session() 
 
 # =======================================================
 # 3. SCAN ZARR CHIPS AND DOWNLOAD
