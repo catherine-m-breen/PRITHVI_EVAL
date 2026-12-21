@@ -802,6 +802,9 @@ with rasterio_env:
                                 'filename': filename, 'status': 'Already Exists', 'link': link
                             })
                             success_count += 1
+                             # === ADD THIS PRINT STATEMENT HERE ===
+                            print(f"     [+] PATCHED MISSING FILE: {filename}")
+                             # =====================================
                             continue # Skip the expensive download step below!
                         
                         # If we made it here, the file is missing or corrupted (0 bytes). We must download it.
