@@ -6,9 +6,23 @@ import pandas as pd
 from collections import defaultdict
 from datetime import datetime, timedelta
 
+
+import os
+import argparse
+import time
+import random
+
+# ==== PROJ FIX FOR NCCS DISCOVER ====
+os.environ.pop('PROJ_LIB', None)
+os.environ.pop('PROJ_DATA', None)
+# ====================================
+
 # # Set NCCS Discover proxy so the compute node can reach the internet
 # os.environ['http_proxy'] = 'http://discover-proxy.nccs.nasa.gov:3128'
 # os.environ['https_proxy'] = 'http://discover-proxy.nccs.nasa.gov:3128'
+
+os.environ['http_proxy'] = 'http://discover-proxy:3128'
+os.environ['https_proxy'] = 'http://discover-proxy:3128'
 
 # =======================================================
 # 1. PARSE ARGUMENTS
