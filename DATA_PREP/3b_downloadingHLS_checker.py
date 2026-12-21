@@ -6,9 +6,9 @@ import pandas as pd
 from collections import defaultdict
 from datetime import datetime, timedelta
 
-# Set NCCS Discover proxy so the compute node can reach the internet
-os.environ['http_proxy'] = 'http://discover-proxy.nccs.nasa.gov:3128'
-os.environ['https_proxy'] = 'http://discover-proxy.nccs.nasa.gov:3128'
+# # Set NCCS Discover proxy so the compute node can reach the internet
+# os.environ['http_proxy'] = 'http://discover-proxy.nccs.nasa.gov:3128'
+# os.environ['https_proxy'] = 'http://discover-proxy.nccs.nasa.gov:3128'
 
 # =======================================================
 # 1. PARSE ARGUMENTS
